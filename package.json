@@ -1,0 +1,16 @@
+{
+  "name": "nip88-subscriptions",
+  "version": "0.1.0",
+  "description": "Reference implementation for NIP-88 Recurring Subscriptions with payment verification and lifecycle management",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "@types/node": "^22"
+  },
+  "license": "MIT"
+}
