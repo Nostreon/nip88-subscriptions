@@ -2,7 +2,7 @@
 
 Reference implementation for [NIP-88 Recurring Subscriptions](https://github.com/nostr-protocol/nips/pull/866) with payment verification and subscription lifecycle management.
 
-Built from production experience running a creator subscription platform on Nostr.
+Built from and matches the production implementation running at [nostreon.com](https://nostreon.com). The event builders here are the exact same shape Nostreon publishes for real tiers and payment receipts.
 
 ## What this implements
 

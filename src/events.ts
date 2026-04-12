@@ -3,23 +3,31 @@
  *
  * Reference implementation for kind 37001 (tier), kind 7001 (subscribe),
  * kind 7002 (unsubscribe), and kind 7003 (payment receipt).
+ *
+ * Matches the production implementation running at nostreon.com.
+ * See: https://github.com/nostr-protocol/nips/pull/866
  */
 
-// ── Kind 37001: Subscription Tier ──
+// ── Kind 37001: Subscription Tier (addressable via d tag) ──
 
 export interface TierParams {
+  /** Stable unique id for the tier (e.g., database UUID) used as the `d` tag */
+  id: string;
   name: string;
-  description: string;
+  description?: string;
   image?: string;
   perks: string[];
+  /** One or more amounts with currency and cadence */
   amounts: { amount: number; currency: string; cadence: string }[];
+  /** Optional relay URL where exclusive content is hosted */
   relayUrl?: string;
+  /** Optional payment verifier pubkey (hex) */
   paymentVerifierPubkey?: string;
 }
 
 export function buildTierEvent(params: TierParams) {
   const tags: string[][] = [
-    ["d", params.name.toLowerCase().replace(/\s+/g, "-")],
+    ["d", params.id],
     ["title", params.name],
   ];
 
@@ -31,7 +39,6 @@ export function buildTierEvent(params: TierParams) {
     tags.push(["perk", perk]);
   }
 
-  // Multiple amount tags support different cadences (e.g., monthly + yearly with discount)
   for (const a of params.amounts) {
     tags.push(["amount", String(a.amount), a.currency, a.cadence]);
   }
@@ -46,7 +53,7 @@ export function buildTierEvent(params: TierParams) {
 
   return {
     kind: 37001,
-    content: params.description,
+    content: params.description || "",
     tags,
   };
 }
@@ -55,7 +62,8 @@ export function buildTierEvent(params: TierParams) {
 
 export interface SubscribeParams {
   recipientPubkey: string;
-  tierEventId?: string;
+  /** Reference to the tier event via NIP-33 addressable form: "37001:<creator>:<tier_id>" */
+  tierAddress?: string;
   amount: number;
   currency: string;
   cadence: string;
@@ -68,8 +76,8 @@ export function buildSubscribeEvent(params: SubscribeParams) {
     ["amount", String(params.amount), params.currency, params.cadence],
   ];
 
-  if (params.tierEventId) {
-    tags.push(["e", params.tierEventId]);
+  if (params.tierAddress) {
+    tags.push(["a", params.tierAddress]);
   }
 
   return {
@@ -92,23 +100,30 @@ export function buildUnsubscribeEvent(subscribeEventId: string) {
 // ── Kind 7003: Payment Receipt ──
 //
 // Published by the payment verifier after confirming payment.
-// Includes `valid_until` so any client can check subscription validity
-// without scanning zap history.
+// Includes `valid_until` (proposed in the PR #866 feedback) so any client
+// can check subscription validity without scanning zap history.
 
 export interface PaymentReceiptParams {
   subscriberPubkey: string;
-  subscribeEventId: string;
-  amountPaid: number;
-  currency: string;
-  validUntil: number; // unix timestamp
+  /** Creator pubkey (hex) who owns the tier */
+  tierCreatorPubkey: string;
+  /** Stable tier id (same as the `d` tag on the kind 37001 event) */
+  tierId: string;
+  amountCents: number;
+  currency?: string;
+  cadence: "monthly" | "yearly";
+  /** Unix timestamp when this subscription expires */
+  validUntil: number;
   invoiceId?: string;
 }
 
 export function buildPaymentReceiptEvent(params: PaymentReceiptParams) {
+  const currency = params.currency || "USD";
   const tags: string[][] = [
     ["p", params.subscriberPubkey],
-    ["e", params.subscribeEventId],
-    ["amount", String(params.amountPaid), params.currency],
+    ["P", params.tierCreatorPubkey],
+    ["a", `37001:${params.tierCreatorPubkey}:${params.tierId}`],
+    ["amount", String(params.amountCents), currency, params.cadence],
     ["valid_until", String(params.validUntil)],
   ];
 
