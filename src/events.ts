@@ -89,11 +89,22 @@ export function buildSubscribeEvent(params: SubscribeParams) {
 
 // ── Kind 7002: Unsubscribe ──
 
-export function buildUnsubscribeEvent(subscribeEventId: string) {
+export interface UnsubscribeParams {
+  /** The id of the original kind 7001 subscribe event */
+  subscribeEventId: string;
+  /** The creator pubkey (hex) who owns the tier */
+  tierCreatorPubkey: string;
+}
+
+export function buildUnsubscribeEvent(params: UnsubscribeParams) {
   return {
     kind: 7002,
     content: "",
-    tags: [["e", subscribeEventId]],
+    tags: [
+      ["e", params.subscribeEventId],
+      ["p", params.tierCreatorPubkey],
+      ["k", "7001"],
+    ],
   };
 }
 
